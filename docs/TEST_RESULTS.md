@@ -53,4 +53,8 @@ and network card. PASS.
 
 Release location: https://github.com/mahamned5d5-tech/Gjgdx/releases/tag/v0.2.1-phantom
 (assets: CyberSentinel-Installer.exe, CyberSentinel-Ultimate-Windows-x64.zip, SHA256SUMS.txt).
+Local artifact verification (actual): downloaded run 53046420360 artifact (111,102,403 bytes);
+`CyberSentinel-Ultimate-Windows-x64.zip` = 403 files incl. `CyberSentinel.exe`;
+SHA-256 recomputed locally matches SHA256SUMS.txt exactly for both files
+(Installer 6df9ce67…, ZIP e37c0f71…).
 Warning retained from build: NU1903 for SQLitePCLRaw.lib.e_sqlite3 2.1.11 (GHSA-2m69-gcr7-jv3q) via EF Core Sqlite 10.0.0 — track an updated transitive/native package; build succeeds with warning.
