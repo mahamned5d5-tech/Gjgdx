@@ -1,0 +1,28 @@
+# Scaled-deployment data services for the roadmap phases (Postgres/Redis/
+# Neo4j/Redpanda). NOT tested on the build device (no Docker there); the
+# zero-dependency Python core runs without any of these.
+# Usage (on a Docker host):  docker compose up -d
+# Never commit real secrets: override passwords via a local .env file.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cybersentinel
+      POSTGRES_USER: cybersentinel
+      POSTGRES_PASSWORD: ${CS_POSTGRES_PASSWORD:?set CS_POSTGRES_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data", "./sql/postgres_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro"]
+    ports: ["127.0.0.1:5432:5432"]
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: ${CS_NEO4J_USER:-neo4j}/${CS_NEO4J_PASSWORD:?set CS_NEO4J_PASSWORD}
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    command: ["redpanda", "start", "--overprovisioned", "--smp", "1", "--memory", "512M", "--reserve-memory", "0M", "--node-id", "0", "--kafka-addr", "PLAINTEXT://0.0.0.0:9092", "--advertise-kafka-addr", "PLAINTEXT://localhost:9092"]
+    ports: ["127.0.0.1:9092:9092"]
+volumes:
+  pgdata:

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CyberSentinel Enterprise Ultimate</title>
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--line:#22304d;--txt:#dbe7ff;--mut:#8aa0c2;--acc:#35d0ff;--bad:#ff5d73;--warn:#ffb84d;--ok:#3be08a}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,Segoe UI,Roboto;background:var(--bg);color:var(--txt)}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+h1{font-size:19px;margin:0}h1 span{color:var(--acc)} .sub{color:var(--mut);font-size:12px}
+main{display:grid;grid-template-columns:250px 1fr;gap:16px;padding:16px;max-width:1500px;margin:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+input,select,textarea,button{background:#0d1628;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+button{background:#123a5c;cursor:pointer}button:hover{border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+code{word-break:break-all}.sev-critical{color:var(--bad);font-weight:700}.sev-high{color:var(--bad)}.sev-medium{color:var(--warn)}.sev-low{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{font-size:26px;font-weight:700}.lbl{color:var(--mut);font-size:12px}
+label{display:block;color:var(--mut);font-size:12px;margin:8px 0 3px}
+pre{white-space:pre-wrap;background:#0a1120;padding:10px;border-radius:8px;max-height:320px;overflow:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><div style="display:flex;gap:12px;align-items:center"><img src="/static/logo.svg" alt="CyberSentinel logo" width="46" height="46"><div><h1>CYBER<span>SENTINEL</span> Enterprise Ultimate</h1><div class="sub">PROJECT PHANTOM SENTINEL · passive/authorized scanning only · evidence-based findings</div></div></div>
+<div id="who" class="sub"></div></header>
+<main>
+<section>
+ <div class="card" id="loginCard"><h3>Login / bootstrap</h3>
+  <label>Username</label><input id="u" autocomplete="username">
+  <label>Password</label><input id="p" type="password" autocomplete="current-password">
+  <div style="margin-top:10px;display:flex;gap:8px"><button id="loginBtn">Login</button><button id="regBtn">Create first admin (only when no users)</button></div>
+  <p class="sub">Or create the first admin from the CLI: <code>python3 run.py --data-dir data --create-admin NAME</code></p></div>
+ <div class="card"><h3>Security posture</h3><div class="grid" id="stats"></div><canvas id="sevChart" width="220" height="120"></canvas><div class="sub" id="tools"></div></div>
+ <div class="card"><h3>Authorized scope (admin)</h3><p class="sub">Website scans are blocked until the host matches an approved scope.</p>
+  <label>Pattern (host, *.domain, or CIDR)</label><input id="scopePat" placeholder="example.com"><button id="scopeBtn">Add scope</button><div id="scopes"></div></div>
+</section>
+<section>
+ <div class="card"><h3>Create asset</h3>
+  <label>Name</label><input id="aName"><label>Type</label><select id="aType"><option>server</option><option>website</option><option>api</option><option>android_app</option><option>source_project</option><option>windows_program</option><option>cloud_resource</option></select>
+  <label>Environment</label><select id="aEnv"><option>lab</option><option>staging</option><option>production</option></select>
+  <button id="assetBtn" style="margin-top:10px">Add asset</button><div id="assets"></div></div>
+
+ <div class="card"><h3>Universal upload (untrusted — never executed)</h3>
+  <input type="file" id="file" multiple><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+  <select id="scanType"><option value="source">Source code (SAST/SCA/secrets/SBOM)</option><option value="binary">Binary (static)</option><option value="document">Document/Image</option><option value="mobile">Android APK (static)</option><option value="api_spec">API spec (OpenAPI)</option><option value="server_config">Server config text</option><option value="ipa">iOS IPA (static)</option><option value="pcap">PCAP capture (passive)</option><option value="cloud_config">Cloud config JSON</option></select>
+  <button id="uploadBtn">Upload &amp; scan</button></div><div id="uploads"></div></div>
+
+ <div class="card"><h3>Authorized network port assessment (scope required)</h3>
+  <label>Host/IP</label><input id="netHost" placeholder="127.0.0.1">
+  <label>Ports (comma-separated, max 20)</label><input id="netPorts" placeholder="22,80,443,3306">
+  <button id="netBtn">Run connect assessment</button><span class="sub">Connect/banner only; ≤20 ports; scope-gated.</span></div>
+
+ <div class="card"><h3>Passive website scan (authorized scope required)</h3>
+  <label>URL</label><input id="siteUrl" placeholder="https://example.com" size="50">
+  <button id="siteBtn">Run passive scan</button><span class="sub">Headers/TLS/DNS/cookies only — no exploitation.</span></div>
+
+ <div class="card"><h3>Asset risk scores</h3><div id="risk">—</div></div>
+ <div class="card"><h3>Scans</h3><div id="scans"></div></div>
+ <div class="card"><h3>Findings</h3><div id="findings">Select a scan to load findings.</div></div>
+ <div class="card"><h3>AI Copilot (evidence-grounded, no LLM configured)</h3>
+  <input id="q" placeholder="Ask about a finding, scan, IOC…" size="60"><button id="askBtn">Ask</button><pre id="ans"></pre></div>
+</section></main>
+<script>
+let T=localStorage.getItem('cs_token')||'';
+const $=id=>document.getElementById(id);
+async function api(path,opt={}){let r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(T?{Authorization:'Bearer '+T}:{}),...(opt.headers||{})}});let t=await r.text();try{return[r.status,JSON.parse(t)]}catch{return[r.status,t]}}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function refresh(){
+ if(!T)return;
+ let[s,d]=await api('/api/dashboard'); if(s!==200)return;
+ $('who').textContent='Signed in';
+ $('stats').innerHTML=[['Assets',d.assets],['Uploads',d.uploads],['Scans',d.scans],['Findings',d.findings],['Open alerts',d.open_alerts],['Open incidents',d.open_incidents],['IOCs',d.indicators]].map(x=>`<div><div class="stat">${x[1]}</div><div class="lbl">${x[0]}</div></div>`).join('');
+ let sev=d.findings_by_severity||{};let c=$('sevChart').getContext('2d');c.clearRect(0,0,220,120);
+ let rows=[['critical','#ff5d73'],['high','#ff8a5d'],['medium','#ffb84d'],['low','#35d0ff'],['info','#8aa0c2']];let x=5;
+ rows.forEach(([k,col])=>{let v=sev[k]||0;c.fillStyle=col;c.fillRect(x,110-Math.min(100,v*18),28,Math.min(100,v*18));c.fillStyle='#dbe7ff';c.font='10px sans-serif';c.fillText(k+' '+v,x,118);x+=42});
+ $('tools').textContent='Optional local tools: '+Object.entries(d.tools||{}).map(([k,v])=>k+':'+(v?'yes':'no')).join(' · ');
+ let[,sc]=await api('/api/scopes');$('scopes').innerHTML=(sc||[]).map(s=>`<div>${esc(s.pattern)} <span class="lbl">by ${esc(s.approved_by)}</span></div>`).join('');
+ let[,as]=await api('/api/assets');$('assets').innerHTML='<table><tr><th>Name</th><th>Type</th><th>Risk</th></tr>'+(as||[]).map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.type)}</td><td>${esc(a.risk_level)}</td></tr>`).join('')+'</table>';
+ let[,ups]=await api('/api/uploads');$('uploads').innerHTML='<table><tr><th>File</th><th>Kind</th><th>SHA-256</th></tr>'+(ups||[]).slice(0,10).map(u=>`<tr><td>${esc(u.filename)}</td><td>${esc(u.kind)}</td><td><code>${esc(u.sha256.slice(0,16))}…</code></td></tr>`).join('')+'</table>';
+ let[,rk]=await api('/api/risk/assets');$('risk').innerHTML=(rk||[]).slice(0,8).map(a=>`<div>${esc(a.name)} — score <b>${a.risk_score}</b> <span class="lbl">${esc(JSON.stringify(a.findings_by_severity||{}))}</span></div>`).join('')||'No assets yet.';
+ let[,sns]=await api('/api/scans');$('scans').innerHTML='<table><tr><th>Scan</th><th>Type</th><th>Status</th><th>Findings</th><th></th></tr>'+(sns||[]).slice(0,20).map(s=>`<tr><td><code>${s.id.slice(0,8)}</code></td><td>${esc(s.type)}</td><td>${esc(s.status)}</td><td>${esc(s.error||'')}</td><td><button onclick="loadFindings('${s.id}')">View</button> <button onclick="dlReport('${s.id}')">HTML</button> <button onclick="dlSbom('${s.id}')">SBOM</button></td></tr>`).join('')+'</table>';
+}
+window.dlReport=async id=>{let r=await fetch('/api/reports/'+id+'?format=html',{headers:{Authorization:'Bearer '+T}});let b=await r.blob();let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='report-'+id.slice(0,8)+'.html';a.click();};
+window.dlSbom=async id=>{let r=await fetch('/api/sbom/'+id,{headers:{Authorization:'Bearer '+T}});let b=await r.blob();let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sbom-'+id.slice(0,8)+'.json';a.click();};
+window.loadFindings=async id=>{let r=await fetch('/api/reports/'+id+'?format=json',{headers:{Authorization:'Bearer '+T}});let d=await r.json();let f=d.findings||[];
+ $('findings').innerHTML=f.length?('<table><tr><th>Severity</th><th>Title</th><th>Location</th><th>CWE</th><th>Evidence</th></tr>'+f.map(x=>`<tr><td class="sev-${esc(x.severity)}">${esc(x.severity)}</td><td>${esc(x.title)}<div class="lbl">${esc(x.remediation||'')}</div></td><td>${esc(x.file_path||'')}:${x.line||''}</td><td>${esc(x.cwe||'')}</td><td><code>${esc(x.evidence||'')}</code></td></tr>`).join('')+'</table>'):'No findings.';};
+$('loginBtn').onclick=async()=>{let[s,d]=await api('/api/auth/login',{method:'POST',body:JSON.stringify({username:$('u').value,password:$('p').value})});if(s===200){T=d.token;localStorage.setItem('cs_token',T);refresh()}else alert(JSON.stringify(d))};
+$('regBtn').onclick=async()=>{let[s,d]=await api('/api/auth/register',{method:'POST',body:JSON.stringify({username:$('u').value,password:$('p').value,role:'admin'})});alert(s===201?'Created. Now login.':JSON.stringify(d))};
+$('scopeBtn').onclick=async()=>{let[s,d]=await api('/api/scopes',{method:'POST',body:JSON.stringify({pattern:$('scopePat').value})});alert(JSON.stringify(d));refresh()};
+$('assetBtn').onclick=async()=>{let[s,d]=await api('/api/assets',{method:'POST',body:JSON.stringify({name:$('aName').value,type:$('aType').value,environment:$('aEnv').value})});alert(JSON.stringify(d));refresh()};
+$('uploadBtn').onclick=async()=>{
+ let f=$('file').files[0];if(!f)return alert('choose file');
+ let fd=new FormData();fd.append('file',f);
+ let r=await fetch('/api/uploads',{method:'POST',headers:{Authorization:'Bearer '+T},body:fd});let up=await r.json();if(!r.ok)return alert(JSON.stringify(up));
+ let[s,d]=await api('/api/scans',{method:'POST',body:JSON.stringify({type:$('scanType').value,upload_id:up.id})});alert(JSON.stringify(d));setTimeout(refresh,1200);};
+$('siteBtn').onclick=async()=>{let[s,d]=await api('/api/scans',{method:'POST',body:JSON.stringify({type:'website',target:$('siteUrl').value})});alert(JSON.stringify(d));setTimeout(refresh,3000);};
+$('netBtn').onclick=async()=>{let ports=$('netPorts').value.split(',').map(x=>parseInt(x.trim())).filter(x=>x>0);let[s,d]=await api('/api/scans',{method:'POST',body:JSON.stringify({type:'network',target:$('netHost').value,config:{host:$('netHost').value,ports}})});alert(JSON.stringify(d));setTimeout(refresh,2500);};
+$('askBtn').onclick=async()=>{let[s,d]=await api('/api/copilot/ask',{method:'POST',body:JSON.stringify({question:$('q').value})});$('ans').textContent=d.answer||JSON.stringify(d)};
+refresh();setInterval(()=>{if(T)refresh()},8000);
+</script></body></html>

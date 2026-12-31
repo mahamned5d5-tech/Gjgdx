@@ -1,0 +1,110 @@
+name: CyberSentinel Windows Release
+
+# Builds the .NET 10 WPF desktop + API on a Windows runner and publishes a
+# self-contained win-x64 package. Push this repository (including this file)
+# to GitHub, then either:
+#   - push a tag v*            -> build + artifacts (+ release if publish_release is true in repo vars), or
+#   - run manually (Actions > workflow_dispatch).
+# Optional secret GH_TOKEN: if set, it is used for release publishing;
+# otherwise the built-in GITHUB_TOKEN is used. Never commit a real token.
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a GitHub Release with the built assets"
+        type: boolean
+        default: false
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["dotnet/**", ".github/workflows/windows-release.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # only needed by the optional release step
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        working-directory: dotnet
+        run: dotnet restore CyberSentinel.sln
+
+      - name: Build (Release)
+        working-directory: dotnet
+        run: dotnet build CyberSentinel.sln -c Release --no-restore
+
+      - name: Test (.NET, if test project present)
+        working-directory: dotnet
+        shell: pwsh
+        run: |
+          if (Test-Path CyberSentinel.Tests) { dotnet test CyberSentinel.Tests -c Release --no-build }
+          else { Write-Host "No CyberSentinel.Tests project yet; Python tests run in the python-tests job." }
+
+      - name: Publish desktop (self-contained win-x64)
+        working-directory: dotnet
+        run: dotnet publish src/CyberSentinel.Desktop/CyberSentinel.Desktop.csproj -c Release -r win-x64 --self-contained true -o ../releases/publish
+
+      - name: Build installer (Inno Setup, if available)
+        shell: pwsh
+        run: |
+          $iscc = @("C:\Program Files (x86)\Inno Setup 6\ISCC.exe","C:\Program Files\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if ($iscc) { & $iscc "installers\CyberSentinel.iss" }
+          else { Write-Host "Inno Setup not found on runner; shipping portable EXE package only (documented in BUILD-REPORT)." }
+
+      - name: Package release ZIP + SHA-256 checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force releases | Out-Null
+          if (Test-Path releases\publish) {
+            Compress-Archive -Path releases\publish\* -DestinationPath releases\CyberSentinel-Ultimate-Windows-x64.zip -Force
+          }
+          $files = Get-ChildItem releases -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" }
+          $lines = foreach ($f in $files) { $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower(); "$h  $($f.Name)" }
+          $lines | Set-Content -Encoding ascii releases\SHA256SUMS.txt
+          Get-Content releases\SHA256SUMS.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberSentinel-Windows-x64
+          path: |
+            releases/CyberSentinel-Ultimate-Windows-x64.zip
+            releases/SHA256SUMS.txt
+            releases/*.exe
+          if-no-files-found: warn
+
+      - name: Publish GitHub Release (opt-in)
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release) || github.event_name == 'push' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            releases/CyberSentinel-Ultimate-Windows-x64.zip
+            releases/SHA256SUMS.txt
+            releases/*.exe
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN || github.token }}
+
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python core tests (stdlib only)
+        run: python -m unittest discover -s tests -v

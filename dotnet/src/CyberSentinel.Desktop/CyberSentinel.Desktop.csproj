@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Allows CI/Linux syntax checks of the WPF project; production builds run on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>..\..\..\assets\icon.ico</ApplicationIcon>
+    <AssemblyName>CyberSentinel</AssemblyName>
+    <RootNamespace>CyberSentinel.Desktop</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CyberSentinel.Core\CyberSentinel.Core.csproj" />
+    <!-- WebView2 is added when the embedded dashboard host lands (see README);
+         keeping it out for now keeps restore/build reliable. -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
+    <SplashScreen Include="..\..\..\assets\splash.png" />
+    <Resource Include="..\..\..\assets\icon.png" Link="Assets\icon.png" />
+  </ItemGroup>
+</Project>
