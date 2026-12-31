@@ -1,11 +1,13 @@
 # Known Limitations (disclosed, per release criteria #15)
 
-1. **No Windows EXE/installer has been produced yet in this environment.**
-   The build device is Android/Linux (Alpine/musl). Both local .NET 10 SDK
-   attempts failed with network corruption (build host unreachable; CDN
-   resume corrupted by SSL EOFs — see TEST_RESULTS.md). The verified build
-   path is `.github/workflows/windows-release.yml` on `windows-latest` —
-   until a green Actions run exists, do not claim an EXE.
+1. **Windows EXE/installer are produced by CI, not locally.** Local SDK
+   attempts on this Android/Linux (Alpine/musl) device failed with network
+   corruption (see TEST_RESULTS.md). Verified evidence: GitHub Actions run
+   53046420360 on `windows-latest` (tag v0.2.1-phantom) built + published
+   successfully; release assets: `CyberSentinel-Installer.exe`,
+   `CyberSentinel-Ultimate-Windows-x64.zip`, `SHA256SUMS.txt` in
+   mahamned5d5-tech/Gjgdx. WPF interactive launch was not screenshot-verified
+   (headless CI) — owner should launch once on Windows.
 2. **GitHub push awaits explicit owner confirmation.** `gh` is authenticated
    in this environment (masked token; a PAT pasted into chat was not used,
    stored, or logged — revoke/rotate it). Push = create a new private repo

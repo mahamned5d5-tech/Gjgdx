@@ -45,9 +45,12 @@ and network card. PASS.
 
 | Check | Expected | Actual | Result |
 |---|---|---|---|
-| `dotnet build` (local SDK if obtained) | Solution compiles | Local SDK attempts failed (above); build moves to GitHub Actions windows-latest after push | PENDING-CI |
-| `dotnet publish -r win-x64 --self-contained` | CyberSentinel.exe produced | _pending Windows build_ | PENDING |
-| Inno Setup installer | CyberSentinel-Installer.exe | _pending (script ready)_ | PENDING |
-| WPF UI launch/navigation screenshots | Verified screens | _pending Windows run_ | PENDING |
+| `dotnet build` (GitHub Actions windows-latest) | Solution compiles | Run 53046141506 FAILED: CS1061 in `Entities.cs` (`Severity` property shadowing the enum). Fixed in 6eceea4 (fully-qualified enum). Run 53046420360 (tag v0.2.1-phantom): Build ✓ | PASS (after fix) |
+| `dotnet publish -r win-x64 --self-contained` | CyberSentinel.exe produced | Run 53046420360 Publish step ✓; release assets include `CyberSentinel-Ultimate-Windows-x64.zip` | PASS |
+| Inno Setup installer | CyberSentinel-Installer.exe | ISCC step ✓; release asset `CyberSentinel-Installer.exe` present | PASS |
+| Python tests in CI | stdlib suite green on ubuntu | python-tests job ✓ in 11s (run 53046420360) | PASS |
+| WPF UI launch/navigation screenshots | Verified screens | Not captured (headless CI); shell navigation is code-implemented — manual Windows launch still to be screenshot-verified by owner | PENDING-MANUAL |
 
-Release rule: items above stay PENDING (not PASS) until logs/artifacts exist.
+Release location: https://github.com/mahamned5d5-tech/Gjgdx/releases/tag/v0.2.1-phantom
+(assets: CyberSentinel-Installer.exe, CyberSentinel-Ultimate-Windows-x64.zip, SHA256SUMS.txt).
+Warning retained from build: NU1903 for SQLitePCLRaw.lib.e_sqlite3 2.1.11 (GHSA-2m69-gcr7-jv3q) via EF Core Sqlite 10.0.0 — track an updated transitive/native package; build succeeds with warning.
