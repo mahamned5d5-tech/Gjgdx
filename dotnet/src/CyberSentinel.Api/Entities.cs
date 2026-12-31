@@ -42,7 +42,7 @@ public sealed class FindingEntity
     public string Remediation { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; }
     public Finding ToDto() => new(Id, ScanId, AssetId, UploadId, Title,
-        Enum.TryParse<Severity>(Severity, true, out var s) ? s : Severity.Info,
+        Enum.TryParse<global::CyberSentinel.Core.Severity>(Severity, true, out var s) ? s : global::CyberSentinel.Core.Severity.Info,
         Category, Description, Evidence, FilePath, Line, Cwe, Owasp, Mitre, Cvss, Remediation, CreatedAt);
 }
 
